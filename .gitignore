@@ -1,0 +1,15 @@
+# Local environment variables
+.env
+.env.*
+!.env.example
+
+# JavaScript dependencies
+node_modules/
+
+# Expo-generated files
+.expo/
+dist/
+
+# Python-generated files
+__pycache__/
+*.pyc
