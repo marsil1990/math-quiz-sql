@@ -1,10 +1,11 @@
-import { use, useState } from "react";
+import { use, useState, Fragment } from "react";
 import { Button, ScrollView, StyleSheet, Text, TextInput } from "react-native";
 import {
   addQuestion,
   addTopic,
   verifyKey,
   getQuestions,
+  deleteQuestionById,
 } from "../services/api";
 
 export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
@@ -75,6 +76,19 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
     const questions = await getQuestions(topic);
     console.log(questions, selectedTopicEditDelete, topic);
     setSelectedQuestions(questions);
+  }
+
+  async function deleteQuestion(questionId) {
+    save(async (adminKey) => {
+      const result = await deleteQuestionById(adminKey, questionId);
+
+      // Remove the question from the displayed list after success.
+      setSelectedQuestions((currentQuestions) =>
+        currentQuestions.filter((question) => question.id !== questionId),
+      );
+
+      setStatus(result.message);
+    });
   }
 
   return (
@@ -163,7 +177,15 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
           ))}
           {selectedTopicEditDelete &&
             selectedQuestions.map((question) => (
-              <Text key={question.id}>{question.question}</Text>
+              <Fragment key={question.id}>
+                <Text>{question.question}</Text>
+                <Button title="Edit" />
+                <Button
+                  title="Delete"
+                  onPress={() => deleteQuestion(question.id)}
+                  disabled={saving}
+                />
+              </Fragment>
             ))}
 
           <Text accessibilityLiveRegion="polite">{status}</Text>

@@ -108,7 +108,7 @@ class QuizHandler(BaseHTTPRequestHandler):
         # Allow the browser to check permission before sending JSON.
         self.send_response(204)
         self.cors_headers()
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header(
         "Access-Control-Allow-Headers",
         "Content-Type, Authorization"
@@ -220,6 +220,45 @@ class QuizHandler(BaseHTTPRequestHandler):
             self.convert_to_json_and_send({"verify":True})
         else:
             self.convert_to_json_and_send({"verify":False})
+            
+    def do_DELETE(self):
+        path = urlsplit(self.path).path
+        if path != "/delete":
+            self.convert_to_json_and_send({"error": "Endpoint not found"}, 404)
+            return
+
+        # Deleting questions requires the key configured on the server:
+         # Check the admin key before deleting.
+        key = os.environ.get("QUIZ_ADMIN_KEY")
+        if not key:
+            self.convert_to_json_and_send({"error": "Admin access is disabled"}, 403)
+            return
+            
+        expected = f"Bearer {key}".encode("utf-8")
+        supplied = self.headers.get("Authorization", "").encode("utf-8")
+        if not compare_digest(supplied, expected):
+            self.convert_to_json_and_send({"error": "Invalid admin key"}, 401)
+            return 
+
+        
+        try:
+            data = self.read_json()
+        except ValueError:
+            self.convert_to_json_and_send({"error": "Invalid request body"}, 400)
+            return
+        question_id = data.get("questionId")
+        if type(question_id) is not int or not 0 < question_id < 2**63:
+            self.convert_to_json_and_send({"error": "Invalid question ID"}, 400)
+            return
+       
+        deleted =  database.deleteQuestion(question_id)
+        if not deleted:
+            self.convert_to_json_and_send({"error": "Question not found"}, 404)
+            return
+
+        self.convert_to_json_and_send({"message": "Question deleted"})
+    
+        
                         
     
             

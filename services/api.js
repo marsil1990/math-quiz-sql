@@ -88,3 +88,14 @@ export function addTopic(key, name) {
 export function addQuestion(key, topic, question, answer) {
   return adminPost("/questions", key, { topic, question, answer });
 }
+
+export function deleteQuestionById(key, questionId) {
+  return request("/delete", {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({ questionId }),
+  });
+}

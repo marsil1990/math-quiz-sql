@@ -126,6 +126,13 @@ def add_question(topic, question, answer):
         cursor = connection.execute("INSERT INTO questions (question, answer, topic_id) VALUES (?, ?, ?)", (question, answer, topic_id[0]))
         connection.commit()
         return cursor.lastrowid
+    
+def deleteQuestion(questionId):
+    with closing(connect()) as connection:
+            cursor = connection.execute("DELETE FROM questions WHERE id = ?", (questionId,))
+            connection.commit()
+            return cursor.rowcount == 1
+    
         
         
 if __name__ == "__main__":
