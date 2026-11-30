@@ -108,7 +108,7 @@ class QuizHandler(BaseHTTPRequestHandler):
         # Allow the browser to check permission before sending JSON.
         self.send_response(204)
         self.cors_headers()
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, PUT, OPTIONS")
         self.send_header(
         "Access-Control-Allow-Headers",
         "Content-Type, Authorization"
@@ -123,6 +123,7 @@ class QuizHandler(BaseHTTPRequestHandler):
         data = json.loads(self.rfile.read(length).decode("utf-8"))
         if not isinstance(data, dict):
             raise ValueError("Expected a JSON object")
+
         return data
     
     def do_POST(self):
@@ -246,6 +247,7 @@ class QuizHandler(BaseHTTPRequestHandler):
         except ValueError:
             self.convert_to_json_and_send({"error": "Invalid request body"}, 400)
             return
+        
         question_id = data.get("questionId")
         if type(question_id) is not int or not 0 < question_id < 2**63:
             self.convert_to_json_and_send({"error": "Invalid question ID"}, 400)
@@ -257,6 +259,56 @@ class QuizHandler(BaseHTTPRequestHandler):
             return
 
         self.convert_to_json_and_send({"message": "Question deleted"})
+        
+    def do_PUT(self):
+        path = urlsplit(self.path)
+        if path.path != "/edit/question":
+            self.convert_to_json_and_send({"error": "Endpoint not found"}, 404)
+            return
+
+        
+            # Check the admin key before deleting.
+        key = os.environ.get("QUIZ_ADMIN_KEY")
+        if not key:
+            self.convert_to_json_and_send({"error": "Admin access is disabled"}, 403)
+            return
+            
+        expected = f"Bearer {key}".encode("utf-8")
+        supplied = self.headers.get("Authorization", "").encode("utf-8")
+        if not compare_digest(supplied, expected):
+            self.convert_to_json_and_send({"error": "Invalid admin key"}, 401)
+            return 
+        
+        try:
+            data = self.read_json()
+        except ValueError:
+            self.convert_to_json_and_send({"error": "Invalid request body"}, 400)
+            return
+        
+        print(data)
+        question_id = data.get("questionid")
+        if type(question_id) is not int or not 0 < question_id < 2**63:
+            self.convert_to_json_and_send({"error": "Invalid question ID"}, 400)
+            return
+        
+        answer  = data.get("answer")
+        if not is_number(answer):
+                    self.convert_to_json_and_send({"error": "Answer must be a finite number"}, 400)
+                    return
+        topic = data.get("topic")
+        question = data.get("question")
+        if not isinstance(topic, str) or not isinstance(question, str) or not question.strip():
+                    self.convert_to_json_and_send(
+                        {"error": "Select a topic and enter a question"}, 400
+                    )
+                    return
+        
+        edit =  database.editQuestion(question_id, question, answer, topic)
+        if not edit:
+            self.convert_to_json_and_send({"error": "Question not found"}, 404)
+            return
+
+        self.convert_to_json_and_send({"message": "Question Edited"})
     
         
                         

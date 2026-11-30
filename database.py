@@ -91,7 +91,7 @@ def list_topics():
     
 def list_questions(topic):
     sql = """
-    SELECT questions.id, questions.question, topics.Name AS topic
+    SELECT questions.id, questions.question, topics.Name AS topic, questions.answer
     FROM questions
     INNER JOIN topics ON questions.topic_id = topics.id
     """
@@ -132,7 +132,16 @@ def deleteQuestion(questionId):
             cursor = connection.execute("DELETE FROM questions WHERE id = ?", (questionId,))
             connection.commit()
             return cursor.rowcount == 1
-    
+        
+def editQuestion(question_id,question, answer, topic):
+    with closing(connect()) as connection:
+        topic_id = connection.execute("SELECT id FROM topics WHERE topics.name = ?",(topic,)).fetchone()[0]
+        if  topic_id is None:
+            return False
+        cursor = connection.execute("UPDATE questions SET question = ?, answer = ?, topic_id = ? WHERE id = ?", (question, answer, topic_id, question_id,))
+        connection.commit()
+        return cursor.rowcount == 1
+
         
         
 if __name__ == "__main__":

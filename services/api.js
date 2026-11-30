@@ -1,4 +1,4 @@
-const BASE_URL = "http://192.168.1.3:8000";
+const BASE_URL = "http://192.168.1.7:8000";
 
 async function request(path, options = {}) {
   //Allow us to cancel a request that takes too long.
@@ -46,6 +46,7 @@ export async function getTopics() {
 //ecodeURLComponent makes the topic safe include in a URL
 export async function getQuestions(topic) {
   const data = await request(`/questions?topic=${encodeURIComponent(topic)}`);
+  console.log(data);
   return data.questions;
 }
 
@@ -97,5 +98,17 @@ export function deleteQuestionById(key, questionId) {
       Authorization: `Bearer ${key}`,
     },
     body: JSON.stringify({ questionId }),
+  });
+}
+
+export function editQuestionById(key, questionid, question, topic, answer) {
+  console.log(questionid, question, answer, topic);
+  return request(`/edit/question?id=${encodeURIComponent(questionid)}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({ questionid, question, topic, answer }),
   });
 }

@@ -1,11 +1,13 @@
 import { use, useState, Fragment } from "react";
 import { Button, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import EditQuestion from "./EditQuestion";
 import {
   addQuestion,
   addTopic,
   verifyKey,
   getQuestions,
   deleteQuestionById,
+  editQuestionById,
 } from "../services/api";
 
 export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
@@ -14,7 +16,9 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
   const [verify, setVerify] = useState(false);
   const [topicName, setTopicName] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("");
-  const [selectedTopicEditDelete, setSelectedTopicEditDelete] = useState("");
+  const [selectedTopicDeleteOrEdit, setselectedTopicDeleteOrEdit] =
+    useState("");
+  const [selectedQuestionEdit, setselectedQuestionEdit] = useState({});
   const [selectedQuestions, setSelectedQuestions] = useState([]);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -72,9 +76,10 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
   }
 
   async function getQuestionsBytopic(topic) {
-    setSelectedTopicEditDelete(topic);
+    setselectedQuestionEdit({});
+    setselectedTopicDeleteOrEdit(topic);
     const questions = await getQuestions(topic);
-    console.log(questions, selectedTopicEditDelete, topic);
+
     setSelectedQuestions(questions);
   }
 
@@ -87,6 +92,30 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
         currentQuestions.filter((question) => question.id !== questionId),
       );
 
+      setStatus(result.message);
+    });
+  }
+
+  async function chosetheQuestion(questionid, question, answer) {
+    setSelectedQuestions([]);
+    const updatedQuestion = {
+      question: question,
+      questionid: questionid,
+      answer: answer,
+    };
+
+    setselectedQuestionEdit(updatedQuestion);
+  }
+
+  async function editQuestion() {
+    save(async (adminKey) => {
+      const result = await editQuestionById(
+        adminKey,
+        selectedQuestionEdit.questionid,
+        selectedQuestionEdit.question,
+        selectedTopicDeleteOrEdit,
+        selectedQuestionEdit.answer,
+      );
       setStatus(result.message);
     });
   }
@@ -163,8 +192,8 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
 
           <Text style={styles.heading}>Edit o delete a question</Text>
           <Text>
-            {selectedTopicEditDelete
-              ? `Selected topic: ${selectedTopicEditDelete}`
+            {selectedTopicDeleteOrEdit
+              ? `Selected topic: ${selectedTopicDeleteOrEdit}`
               : "Select a topic"}
           </Text>
 
@@ -175,11 +204,22 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
               onPress={() => getQuestionsBytopic(topic)}
             />
           ))}
-          {selectedTopicEditDelete &&
+          {selectedTopicDeleteOrEdit &&
             selectedQuestions.map((question) => (
               <Fragment key={question.id}>
                 <Text>{question.question}</Text>
-                <Button title="Edit" />
+                <Button
+                  title="Edit"
+                  value={question.id}
+                  onPress={() =>
+                    chosetheQuestion(
+                      question.id,
+                      question.question,
+                      question.answer,
+                    )
+                  }
+                  disabled={saving}
+                />
                 <Button
                   title="Delete"
                   onPress={() => deleteQuestion(question.id)}
@@ -187,7 +227,15 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
                 />
               </Fragment>
             ))}
-
+          {selectedQuestionEdit.question && (
+            <EditQuestion
+              questionid={selectedQuestionEdit.questionid}
+              question={selectedQuestionEdit.question}
+              topic={selectedTopicDeleteOrEdit}
+              answer={selectedQuestionEdit.answer}
+              editQuestion={editQuestion}
+            />
+          )}
           <Text accessibilityLiveRegion="polite">{status}</Text>
         </>
       ) : (
