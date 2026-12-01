@@ -135,10 +135,10 @@ def deleteQuestion(questionId):
         
 def editQuestion(question_id,question, answer, topic):
     with closing(connect()) as connection:
-        topic_id = connection.execute("SELECT id FROM topics WHERE topics.name = ?",(topic,)).fetchone()[0]
+        topic_id = connection.execute("SELECT id FROM topics WHERE topics.name = ?",(topic,),).fetchone()
         if  topic_id is None:
             return False
-        cursor = connection.execute("UPDATE questions SET question = ?, answer = ?, topic_id = ? WHERE id = ?", (question, answer, topic_id, question_id,))
+        cursor = connection.execute("UPDATE questions SET question = ?, answer = ?, topic_id = ? WHERE id = ?", (question, answer, topic_id[0], question_id,))
         connection.commit()
         return cursor.rowcount == 1
 

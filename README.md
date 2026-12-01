@@ -1,72 +1,62 @@
 # Overview
 
-Math Quiz Networking is a math practice app with a React Native client and a Python server. The app lets users choose arithmetic or equations, answer questions, and see their final score. The server loads the questions from `data/questions.json` and checks each answer. The app counts correct answers using the results from the server.
+Math Quiz is a mobile app that helps users practice mathematics by answering questions from different topics. I expanded the app by connecting it to a Python server and a SQLite relational database. The app now retrieves topics and questions from the database instead of keeping all the questions in the JavaScript code.
 
-I built this project to learn how a mobile app communicates with a server. I reused the interface from my original math practice app and added network requests to load topics and questions and check answers on another device. I also learned how to troubleshoot local IP addresses, firewall settings, and CORS when testing in a browser.
+Users select a topic, answer questions, and receive feedback. The app also has a Manage Quiz screen where an administrator can enter an admin key to add topics and questions, edit existing questions, and delete questions. These actions send HTTP requests to the Python server, which runs SQL commands and returns the results to the app.
 
-### How to run the app
+My purpose in writing this software was to learn how to connect a mobile app to a relational database through a server. I practiced creating related tables, writing SQL queries, and using Python to insert, retrieve, update, and delete data. I also learned more about handling requests and updating the app after database changes.
 
-1. Install Python 3, Node.js, and Expo Go on the devices where you will use them. Open the project folder on your computer and run `npm install`.
-2. Connect your computer and iPhone to the same Wi-Fi network. On Windows, run `ipconfig` and find the IPv4 address of your active Wi-Fi adapter. Set `BASE_URL` in `services/api.js` to `http://YOUR_PC_IP:8000`, replacing `YOUR_PC_IP` with that address.
-3. From the project folder, start the Python server in one terminal.
+[Software Demo Video](YOUR_YOUTUBE_VIDEO_LINK)
 
-   ```powershell
-   python server.py
-   ```
+# Relational Database
 
-4. In a second terminal, start the Expo client.
+I used SQLite for this project. SQLite stores the database in a local file and works with Python through the built-in sqlite3 library.
 
-   ```powershell
-   npx expo start --go
-   ```
+The database contains two related tables:
 
-5. Scan the Expo QR code with your iPhone camera and open the project in Expo Go. Use the same Expo account in Expo Go and the Expo CLI. Keep both terminals running.
-6. Choose a topic, type a numerical answer, and tap **Check answer**. The app sends your answer to the server and moves to the next question. After the last question, you can see your score and try again.
+- **topics:** Stores each topic's unique ID and name. Topic names must be unique.
+- **questions:** Stores each question's unique ID, question text, numeric answer, and topic_id.
 
-To check the Python connection from your iPhone, open `http://YOUR_PC_IP:8000/topics` in Safari. If it does not load, verify the IP address and check that Windows Firewall allows inbound TCP traffic on port 8000 for your private Wi-Fi network.
+The topic_id column in the questions table is a foreign key that refers to the id column in the topics table. This relationship allows one topic to have many questions.
 
-[Software Demo Video](https://www.youtube.com/watch?v=YOUR_VIDEO_ID)
+The software uses SQL to:
 
-# Network Communication
+- Insert new topics and questions.
+- Retrieve topics and questions for the quiz.
+- Update a question's text, answer, and topic.
+- Delete questions.
+- Join the topics and questions tables to retrieve questions by topic.
 
-The project uses a **client-server architecture**. The React Native app is the client. It sends HTTP requests with `fetch` to the Python server. The server processes each request and returns a response that the app uses to show topics, display questions, or update the score.
-
-The Python server uses **HTTP over TCP on port 8000**. Expo uses a separate development server, normally on port **8081**, to load the app on the phone.
-
-The server sends JSON responses. The answer request also sends a JSON body. Correct answers stay in the server's question file.
-
-| Request                           | What the server returns                                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GET /topics`                     | The available topic names.                                                                                   |
-| `GET /questions?topic=arithmetic` | The questions for the selected topic, including each question's ID and text.                                 |
-| `POST /answer`                    | Whether the answer is correct and a feedback message. The client sends the question ID and numerical answer. |
-
-For example, the app sends this JSON body to `POST /answer`.
-
-```json
-{ "question_id": 1, "answer": 8 }
-```
-
-An example response is shown below.
-
-```json
-{ "correct": true, "message": "Correct!" }
-```
+The database code is in database.py. The server.py file receives requests from the app, calls the database functions, and sends JSON responses.
 
 # Development Environment
 
-I developed the project on Windows using Visual Studio Code, Python 3.13, and Node.js with npm. I used Expo Go to test the app on my iPhone.
+I developed this software using Visual Studio Code on Windows. I used Expo to run the React Native app and tested it in a web browser and on an iPhone using Expo Go. I used Git and GitHub to manage and store the source code.
 
-The client is written in JavaScript using React Native and Expo. It uses `fetch` for HTTP requests and `AbortController` to stop a request that takes too long. The server is written in Python and uses the standard library modules `http.server`, `json`, `urllib.parse`, `pathlib`, and `math`.
+The project uses the following languages and libraries:
+
+- **JavaScript:** Handles the app's interface, state, and requests to the server.
+- **React Native:** Provides the components used to build the mobile interface.
+- **Expo:** Provides tools for running and testing the app.
+- **Python:** Runs the server and handles database operations.
+- **sqlite3:** Connects Python to the SQLite database.
+- **http.server:** Handles HTTP requests in the Python server.
+- **SQL:** Creates tables and inserts, retrieves, updates, and deletes data.
 
 # Useful Websites
 
-- [Python HTTP Server Documentation](https://docs.python.org/3/library/http.server.html)
-- [React Native Networking](https://reactnative.dev/docs/network)
-- [Expo Guide to Running a Project on a Device](https://docs.expo.dev/get-started/start-developing/)
+- [Python sqlite3 Documentation](https://docs.python.org/3/library/sqlite3.html)
+- [SQLite Documentation](https://www.sqlite.org/docs.html)
+- [Python http.server Documentation](https://docs.python.org/3/library/http.server.html)
+- [React Native Documentation](https://reactnative.dev/docs/getting-started)
+- [Expo Documentation](https://docs.expo.dev/)
+- [React Documentation](https://react.dev/learn)
 
 # Future Work
 
-- Let users enter the server address from a settings screen.
-- Show whether each answer is correct before moving to the next question.
-- Save quiz results so users can track their progress over time.
+- Improve the appearance and organization of the Manage Quiz screen.
+- Add a confirmation message before deleting a question.
+- Improve error messages for connection problems and invalid input.
+- Replace the shared admin key with individual administrator accounts.
+- Store quiz results so users can review their progress.
+- Deploy the server so the app can connect from outside my local network.

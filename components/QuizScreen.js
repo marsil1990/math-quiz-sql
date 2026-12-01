@@ -1,10 +1,11 @@
 import styles from "../styles";
 import { Button, TextInput, Text } from "react-native";
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 //Display one question and manage the user's answer and feedback.
 
 export default function QuizScreen({ goHome, questions, submitAnswer }) {
+  const checking = useRef(false);
   //Store the input and the message shown after checking it.
   const [answer, setAnswer] = useState("");
   const [exercise, setExercise] = useState(0);
@@ -13,6 +14,9 @@ export default function QuizScreen({ goHome, questions, submitAnswer }) {
 
   // Validate the input and check the current question's answer.
   async function checkAnswer() {
+    if (checking.current) {
+      return;
+    }
     const text = answer.trim();
     // Stop checking answers after the quiz has finished.
     if (exercise >= questions.length) {
@@ -32,6 +36,7 @@ export default function QuizScreen({ goHome, questions, submitAnswer }) {
       return;
     }
 
+    checking.current = true;
     try {
       const res = await submitAnswer(questions[exercise].id, number);
       if (res.correct) {
@@ -39,7 +44,9 @@ export default function QuizScreen({ goHome, questions, submitAnswer }) {
       }
       changeExercise();
     } catch (error) {
-      throw new Error("No questions or answer found for this topic.");
+      setFeedback(`Could not check your answer: ${error.message}`);
+    } finally {
+      checking.current = false;
     }
   }
 

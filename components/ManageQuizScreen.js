@@ -72,15 +72,21 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
     });
   }
   async function login() {
-    setVerify(await verifyKey(key));
+    await save(async (adminKey) => {
+      const result = await verifyKey(adminKey);
+      setVerify(result.verify === true);
+    });
   }
 
   async function getQuestionsBytopic(topic) {
     setselectedQuestionEdit({});
     setselectedTopicDeleteOrEdit(topic);
-    const questions = await getQuestions(topic);
+    setSelectedQuestions([]);
 
-    setSelectedQuestions(questions);
+    await save(async () => {
+      const questions = await getQuestions(topic);
+      setSelectedQuestions(questions);
+    });
   }
 
   async function deleteQuestion(questionId) {
@@ -107,14 +113,25 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
     setselectedQuestionEdit(updatedQuestion);
   }
 
-  async function editQuestion() {
+  async function editQuestion(question, topic, answer) {
+    const number = Number(answer);
+
+    if (
+      !question.trim() ||
+      !topic.trim() ||
+      !answer.trim() ||
+      !Number.isFinite(number)
+    ) {
+      setStatus("Enter a topic, a question, and a numeric answer.");
+      return;
+    }
     save(async (adminKey) => {
       const result = await editQuestionById(
         adminKey,
         selectedQuestionEdit.questionid,
-        selectedQuestionEdit.question,
-        selectedTopicDeleteOrEdit,
-        selectedQuestionEdit.answer,
+        question.trim(),
+        topic.trim(),
+        number,
       );
       setStatus(result.message);
     });
@@ -202,6 +219,7 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
               key={topic}
               title={topic}
               onPress={() => getQuestionsBytopic(topic)}
+              disabled={saving}
             />
           ))}
           {selectedTopicDeleteOrEdit &&
@@ -229,6 +247,7 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
             ))}
           {selectedQuestionEdit.question && (
             <EditQuestion
+              key={selectedQuestionEdit.questionid}
               questionid={selectedQuestionEdit.questionid}
               question={selectedQuestionEdit.question}
               topic={selectedTopicDeleteOrEdit}
@@ -236,11 +255,11 @@ export default function ManageQuizScreen({ topics, onTopicsChange, onClose }) {
               editQuestion={editQuestion}
             />
           )}
-          <Text accessibilityLiveRegion="polite">{status}</Text>
         </>
       ) : (
         <Button title="verify key" onPress={login} disabled={saving} />
       )}
+      <Text accessibilityLiveRegion="polite">{status}</Text>
     </ScrollView>
   );
 }

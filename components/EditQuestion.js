@@ -10,10 +10,11 @@ export default function EditQuestion({
   editQuestion,
   answer,
 }) {
-  const [updateQuestion, setUpdateQuestion] = useState(question);
-  const [editTopic, setEditTopic] = useState(topic);
-  const [editAnswer, setEditAnswer] = useState(answer);
-  console.log(questionid, question, topic, answer);
+  const [updateQuestion, setUpdateQuestion] = useState(question ?? "");
+  const [editTopic, setEditTopic] = useState(topic ?? "");
+  const [editAnswer, setEditAnswer] = useState(
+    answer == null ? "" : String(answer),
+  );
 
   return (
     <>
@@ -38,7 +39,10 @@ export default function EditQuestion({
         value={editAnswer}
         onChangeText={setEditAnswer}
       />
-      <Button title="Edit" onPress={() => editQuestion()} />
+      <Button
+        title="Edit"
+        onPress={() => editQuestion(updateQuestion, editTopic, editAnswer)}
+      />
     </>
   );
 }
