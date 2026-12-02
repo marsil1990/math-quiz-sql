@@ -6,7 +6,7 @@ Users select a topic, answer questions, and receive feedback. The app also has a
 
 My purpose in writing this software was to learn how to connect a mobile app to a relational database through a server. I practiced creating related tables, writing SQL queries, and using Python to insert, retrieve, update, and delete data. I also learned more about handling requests and updating the app after database changes.
 
-[Software Demo Video](YOUR_YOUTUBE_VIDEO_LINK)
+[Software Demo Video](https://youtu.be/6C2BisRWdQE)
 
 # Relational Database
 
